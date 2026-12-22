@@ -76,8 +76,15 @@ export async function GET(req) {
   const [regular, bold] = await Promise.all([getFont(400), getFont(700)]);
   return new ImageResponse(
     h(
-      { width: '100%', height: '100%', background: '#1e1f22', padding: 12, gap: 12, fontFamily: 'Inter' },
-      [column(q, 1, hasBan), column(q, 2, hasBan)]
+      {
+        width: 1000,
+        height,
+        background: '#1e1f22',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontFamily: 'Inter',
+      },
+      [h({ width: 976, height: height - 24, gap: 12 }, [column(q, 1, hasBan), column(q, 2, hasBan)])]
     ),
     {
       width: 1000,
