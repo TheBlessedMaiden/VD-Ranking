@@ -1,7 +1,5 @@
 import { ImageResponse } from '@vercel/og';
 
-export const config = { runtime: 'edge' };
-
 const fonts = {};
 async function getFont(weight) {
   if (!fonts[weight]) {
@@ -71,7 +69,7 @@ function column(q, i, hasBan) {
   return h({ flexDirection: 'column', flex: 1, gap: 12 }, cells);
 }
 
-export default async function handler(req) {
+export async function GET(req) {
   const q = new URL(req.url).searchParams;
   const hasBan = !!(q.get('k1') || q.get('k2'));
   const height = 24 + 100 + 12 + 290 + 12 + 150 + (hasBan ? 132 : 0);
