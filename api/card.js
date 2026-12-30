@@ -62,7 +62,7 @@ function column(q, i, hasBan, avatar, icon) {
   const mods = (k) => g(k).split('|').filter(Boolean).join(', ') || '—';
   const color = COLORS[g('c')] || '#ffffff';
 
-  return h({ flexDirection: 'column', width: 461, gap: 10 }, [
+  return h({ flexDirection: 'column', width: 466, gap: 10 }, [
     panel({ height: 250, gap: 6 }, [
       ...(avatar ? [img(avatar, 140, { borderRadius: 14 })] : []),
       T(g('n').slice(0, 18), 34, '#ffffff', 700),
@@ -80,12 +80,40 @@ function column(q, i, hasBan, avatar, icon) {
   ]);
 }
 
+// modifier and ban screens
+function waiting(q, stage) {
+  const g = (k) => q.get(k) || '';
+  const player = (i) => {
+    const ready = g('o' + i) === '1';
+    return panel({ width: 466, height: 220, gap: 10 }, [
+      T(g('n' + i).slice(0, 18), 34, '#ffffff', 700),
+      T(g('e' + i), 26, '#f2b8bd'),
+      T(ready ? (stage === 'bans' ? 'BAN LOCKED' : 'LOCKED IN') : 'Choosing...', 32, ready ? '#57f287' : '#fee75c', 700),
+    ]);
+  };
+  const info =
+    stage === 'mods'
+      ? panel({ height: 250, gap: 10 }, [
+          T('Picks stay hidden until both players are ready', 26),
+          T(`Debuffs: more Elo if you win (x${g('hm')})`, 28, '#ff5a67', 700),
+          T('x0.5 HP  •  x2 damage taken', 24, '#f2b8bd'),
+          T(`Buffs: less Elo if you win (x${g('bm')})`, 28, '#57f287', 700),
+          T('x1.5 HP  •  x1.5 damage', 24, '#f2b8bd'),
+        ])
+      : panel({ height: 130, gap: 10 }, [
+          T('Each player bans one character', 32, '#ffffff', 700),
+          T('Bans stay hidden until both players have chosen', 24, '#f2b8bd'),
+        ]);
+  return [info, h({ gap: 12 }, [player(1), player(2)])];
+}
+
 export async function GET(req) {
   try {
     // keep "+" as a plus sign instead of turning it into a space
     const q = new URL(req.url.replace(/\+/g, '%2B')).searchParams;
     const hasBan = !!(q.get('k1') || q.get('k2'));
-    const height = hasBan ? 812 : 740;
+    const stage = q.get('st');
+    const height = stage === 'mods' ? 614 : stage === 'bans' ? 494 : hasBan ? 818 : 746;
     const avatar = (i) => dataUri((q.get('av' + i) || '').replace(/\.(webp|gif)/, '.png'));
 
     const [regular, bold, av1, av2, ic1, ic2] = await Promise.all([
@@ -97,24 +125,29 @@ export async function GET(req) {
       dataUri(q.get('ri2')),
     ]);
 
-    const title = (q.get('lb') || '').includes('stake') ? 'RANKED MATCH' : 'MATCH RESULT';
+    const title =
+      stage === 'mods' ? 'MODIFIERS' : stage === 'bans' ? 'BAN PHASE' : (q.get('lb') || '').includes('stake') ? 'RANKED MATCH' : 'MATCH RESULT';
+    const body = stage
+      ? waiting(q, stage)
+      : [h({ gap: 12 }, [column(q, 1, hasBan, av1, ic1), column(q, 2, hasBan, av2, ic2)])];
 
     const image = new ImageResponse(
       h(
         {
           width: 1000,
           height,
+          boxSizing: 'border-box',
           background: 'linear-gradient(135deg, #b3131f 0%, #5a0b14 45%, #0d0d10 100%)',
+          border: '8px solid #e63946',
           borderRadius: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
+          flexDirection: 'column',
+          padding: 20,
+          gap: 12,
           fontFamily: 'Inter',
         },
         [
-          h({ width: 976, height: height - 24, border: '6px solid #e63946', borderRadius: 32, flexDirection: 'column', padding: 20, gap: 12 }, [
-            panel({ height: 64, flexDirection: 'row', gap: 18 }, [circle(), T(title, 36, '#ffffff', 700, { letterSpacing: 3 }), circle()]),
-            h({ gap: 12 }, [column(q, 1, hasBan, av1, ic1), column(q, 2, hasBan, av2, ic2)]),
-          ]),
+          panel({ height: 64, flexDirection: 'row', gap: 18 }, [circle(), T(title, 36, '#ffffff', 700, { letterSpacing: 3 }), circle()]),
+          ...body,
         ]
       ),
       {
