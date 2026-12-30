@@ -21,81 +21,101 @@ async function getFont(weight) {
   throw new Error('Could not download the font (weight ' + weight + ')');
 }
 
+async function dataUri(url) {
+  if (!/^https?:\/\//.test(url || '')) return null;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    const ct = (r.headers.get('content-type') || '').split(';')[0];
+    if (!/^image\/(png|jpe?g|gif)$/.test(ct)) return null;
+    return `data:${ct};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
+  } catch {
+    return null;
+  }
+}
+
+const PANEL = 'rgba(0,0,0,0.38)';
+const COLORS = { up: '#57f287', down: '#ff5a67', flat: '#ffffff', info: '#fee75c' };
+
 const h = (style, children) => ({
   type: 'div',
   props: { style: { display: 'flex', ...style }, children },
 });
-const t = (text, size, color, weight = 400) =>
-  h(
-    { fontSize: size, color, fontWeight: weight, textAlign: 'center', justifyContent: 'center' },
-    String(text)
-  );
+const T = (text, size, color = '#ffffff', weight = 400, extra = {}) =>
+  h({ fontSize: size, color, fontWeight: weight, justifyContent: 'center', textAlign: 'center', ...extra }, String(text));
+const img = (src, size, style = {}) => ({
+  type: 'img',
+  props: { src, width: size, height: size, style: { objectFit: 'contain', ...style } },
+});
+const panel = (style, children) =>
+  h({ background: PANEL, borderRadius: 12, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', ...style }, children);
+const circle = () => h({ width: 26, height: 26, borderRadius: 13, border: '5px solid #ff5a67' });
 
-const COLORS = { up: '#3ba55d', down: '#ed4245', flat: '#b5bac1', info: '#fee75c' };
+const row = (label, value, color = '#ffffff') =>
+  h({ background: PANEL, borderRadius: 10, padding: '0px 18px', height: 62, justifyContent: 'space-between', alignItems: 'center' }, [
+    T(label, 24, '#f2b8bd'),
+    T(value, 24, color, 700),
+  ]);
 
-const cell = (style, kids) =>
-  h(
-    {
-      background: '#2b2d31',
-      borderRadius: 18,
-      padding: 16,
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...style,
-    },
-    kids
-  );
-
-const list = (items, color) =>
-  items.length ? items.map((x) => t(x, 30, color, 700)) : [t('—', 30, '#6d6f78', 700)];
-
-function column(q, i, hasBan) {
+function column(q, i, hasBan, avatar, icon) {
   const g = (k) => q.get(k + i) || '';
-  const split = (s) => s.split('|').filter(Boolean);
-  const cells = [
-    cell({ height: 100, flexDirection: 'row' }, [
-      t(g('n').slice(0, 18), 38, '#ffffff', 700),
-      h({ marginLeft: 12, fontSize: 30, color: '#b5bac1' }, `(${g('e')})`),
+  const mods = (k) => g(k).split('|').filter(Boolean).join(', ') || '—';
+  const color = COLORS[g('c')] || '#ffffff';
+
+  return h({ flexDirection: 'column', width: 461, gap: 10 }, [
+    panel({ height: 250, gap: 6 }, [
+      ...(avatar ? [img(avatar, 140, { borderRadius: 14 })] : []),
+      T(g('n').slice(0, 18), 34, '#ffffff', 700),
+      T(g('e'), 26, '#f2b8bd'),
     ]),
-    cell({ height: 290, gap: 4 }, [
-      t('Buffs:', 30, '#57f287', 700),
-      ...list(split(g('b')), '#57f287'),
-      h({ height: 14 }),
-      t('Debuffs:', 30, '#ed4245', 700),
-      ...list(split(g('d')), '#ed4245'),
+    row('Buffs', mods('b'), g('b') ? '#57f287' : '#ffffff'),
+    row('Debuffs', mods('d'), g('d') ? '#ff5a67' : '#ffffff'),
+    ...(hasBan ? [row('Banned', g('k') || '—')] : []),
+    panel({ height: 210, gap: 6 }, [
+      T(q.get('lb') || '', 22, '#f2b8bd'),
+      T(g('l'), 32, color, 700),
+      ...(icon ? [img(icon, 80)] : []),
+      T(g('s').replace('➡️', '»'), 24, '#ffffff', 700),
     ]),
-  ];
-  if (hasBan) {
-    cells.push(cell({ height: 120 }, [t('Banned:', 28, '#b5bac1'), t(g('k'), 34, '#ffffff', 700)]));
-  }
-  cells.push(
-    cell({ height: 150, gap: 4 }, [
-      t(q.get('lb') || '', 28, '#b5bac1'),
-      t(g('l'), 34, COLORS[g('c')] || '#ffffff', 700),
-      t(g('s'), 28, '#b5bac1'),
-    ])
-  );
-  return h({ flexDirection: 'column', flex: 1, gap: 12 }, cells);
+  ]);
 }
 
 export async function GET(req) {
   try {
-    const q = new URL(req.url).searchParams;
+    // keep "+" as a plus sign instead of turning it into a space
+    const q = new URL(req.url.replace(/\+/g, '%2B')).searchParams;
     const hasBan = !!(q.get('k1') || q.get('k2'));
-    const height = 24 + 100 + 12 + 290 + 12 + 150 + (hasBan ? 132 : 0);
-    const [regular, bold] = await Promise.all([getFont(400), getFont(700)]);
+    const height = hasBan ? 812 : 740;
+    const avatar = (i) => dataUri((q.get('av' + i) || '').replace(/\.(webp|gif)/, '.png'));
+
+    const [regular, bold, av1, av2, ic1, ic2] = await Promise.all([
+      getFont(400),
+      getFont(700),
+      avatar(1),
+      avatar(2),
+      dataUri(q.get('ri1')),
+      dataUri(q.get('ri2')),
+    ]);
+
+    const title = (q.get('lb') || '').includes('stake') ? 'RANKED MATCH' : 'MATCH RESULT';
+
     const image = new ImageResponse(
       h(
         {
           width: 1000,
           height,
-          background: '#1e1f22',
+          background: 'linear-gradient(135deg, #b3131f 0%, #5a0b14 45%, #0d0d10 100%)',
+          borderRadius: 44,
           alignItems: 'center',
           justifyContent: 'center',
           fontFamily: 'Inter',
         },
-        [h({ width: 976, height: height - 24, gap: 12 }, [column(q, 1, hasBan), column(q, 2, hasBan)])]
+        [
+          h({ width: 976, height: height - 24, border: '6px solid #e63946', borderRadius: 32, flexDirection: 'column', padding: 20, gap: 12 }, [
+            panel({ height: 64, flexDirection: 'row', gap: 18 }, [circle(), T(title, 36, '#ffffff', 700, { letterSpacing: 3 }), circle()]),
+            h({ gap: 12 }, [column(q, 1, hasBan, av1, ic1), column(q, 2, hasBan, av2, ic2)]),
+          ]),
+        ]
       ),
       {
         width: 1000,
@@ -106,6 +126,7 @@ export async function GET(req) {
         ],
       }
     );
+
     const buf = await image.arrayBuffer();
     return new Response(buf, {
       headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=60' },
