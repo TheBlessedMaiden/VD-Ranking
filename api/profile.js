@@ -1,14 +1,24 @@
 import { ImageResponse } from '@vercel/og';
 
 const fonts = {};
+const sources = (w) => [
+  `https://cdn.jsdelivr.net/fontsource/fonts/inter@5.0.8/latin-${w}-normal.woff`,
+  `https://unpkg.com/@fontsource/inter@5.0.8/files/inter-latin-${w}-normal.woff`,
+];
 async function getFont(weight) {
-  if (!fonts[weight]) {
-    const res = await fetch(
-      `https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-${weight}-normal.woff`
-    );
-    fonts[weight] = await res.arrayBuffer();
+  if (fonts[weight]) return fonts[weight];
+  for (const url of sources(weight)) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const buf = await res.arrayBuffer();
+      if (new TextDecoder().decode(buf.slice(0, 4)) === 'wOFF') {
+        fonts[weight] = buf;
+        return buf;
+      }
+    } catch {}
   }
-  return fonts[weight];
+  throw new Error('Could not download the font (weight ' + weight + ')');
 }
 
 async function dataUri(url) {
