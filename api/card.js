@@ -1,14 +1,24 @@
 import { ImageResponse } from '@vercel/og';
 
 const fonts = {};
+const sources = (w) => [
+  `https://cdn.jsdelivr.net/fontsource/fonts/inter@5.0.8/latin-${w}-normal.woff`,
+  `https://unpkg.com/@fontsource/inter@5.0.8/files/inter-latin-${w}-normal.woff`,
+];
 async function getFont(weight) {
-  if (!fonts[weight]) {
-    const res = await fetch(
-      `https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-${weight}-normal.woff`
-    );
-    fonts[weight] = await res.arrayBuffer();
+  if (fonts[weight]) return fonts[weight];
+  for (const url of sources(weight)) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const buf = await res.arrayBuffer();
+      if (new TextDecoder().decode(buf.slice(0, 4)) === 'wOFF') {
+        fonts[weight] = buf;
+        return buf;
+      }
+    } catch {}
   }
-  return fonts[weight];
+  throw new Error('Could not download the font (weight ' + weight + ')');
 }
 
 const h = (style, children) => ({
@@ -70,29 +80,40 @@ function column(q, i, hasBan) {
 }
 
 export async function GET(req) {
-  const q = new URL(req.url).searchParams;
-  const hasBan = !!(q.get('k1') || q.get('k2'));
-  const height = 24 + 100 + 12 + 290 + 12 + 150 + (hasBan ? 132 : 0);
-  const [regular, bold] = await Promise.all([getFont(400), getFont(700)]);
-  return new ImageResponse(
-    h(
+  try {
+    const q = new URL(req.url).searchParams;
+    const hasBan = !!(q.get('k1') || q.get('k2'));
+    const height = 24 + 100 + 12 + 290 + 12 + 150 + (hasBan ? 132 : 0);
+    const [regular, bold] = await Promise.all([getFont(400), getFont(700)]);
+    const image = new ImageResponse(
+      h(
+        {
+          width: 1000,
+          height,
+          background: '#1e1f22',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontFamily: 'Inter',
+        },
+        [h({ width: 976, height: height - 24, gap: 12 }, [column(q, 1, hasBan), column(q, 2, hasBan)])]
+      ),
       {
         width: 1000,
         height,
-        background: '#1e1f22',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontFamily: 'Inter',
-      },
-      [h({ width: 976, height: height - 24, gap: 12 }, [column(q, 1, hasBan), column(q, 2, hasBan)])]
-    ),
-    {
-      width: 1000,
-      height,
-      fonts: [
-        { name: 'Inter', data: regular, weight: 400, style: 'normal' },
-        { name: 'Inter', data: bold, weight: 700, style: 'normal' },
-      ],
-    }
-  );
+        fonts: [
+          { name: 'Inter', data: regular, weight: 400, style: 'normal' },
+          { name: 'Inter', data: bold, weight: 700, style: 'normal' },
+        ],
+      }
+    );
+    const buf = await image.arrayBuffer();
+    return new Response(buf, {
+      headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=60' },
+    });
+  } catch (e) {
+    return new Response('Card error: ' + (e && e.stack ? e.stack : String(e)), {
+      status: 500,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
 }
