@@ -75,7 +75,7 @@ export async function GET(req) {
     const badges = names.map((name, i) => {
       const visual = iconData[i]
         ? { type: 'img', props: { src: iconData[i], width: 80, height: 80, style: { objectFit: 'contain' } } }
-        : h({ height: 80, alignItems: 'center', justifyContent: 'center' }, T(icons[i] || '', 62, '#ffffff'));
+        : h({ height: 80, alignItems: 'center', justifyContent: 'center' }, T(icons[i] || ' ', 62, '#ffffff'));
       return h(
         { flexDirection: 'column', alignItems: 'center', flex: 1, opacity: i < lit ? 1 : 0.22 },
         [visual, T(name, 20, '#ffffff', 700, { marginTop: 6 })]
@@ -98,15 +98,15 @@ export async function GET(req) {
     );
 
     const rows = [
-      row('User', g('n').slice(0, 18)),
-      row('ID', g('id'), 26),
+      row('User', g('n').slice(0, 18) || ' '),
+      row('ID', g('id') || ' ', 26),
       row('Elo', `💰 ${g('e')}`),
-      row('Rank', g('rk')),
+      row('Rank', g('rk') || ' '),
       row('Streak', `${g('w')}W - ${g('l')}L`),
-      row('Last match', g('lm'), 26),
+      row('Last match', g('lm') || ' ', 26),
     ];
 
-    return new ImageResponse(
+    const image = new ImageResponse(
       h(
         {
           width: 1000,
@@ -153,6 +153,12 @@ export async function GET(req) {
         ],
       }
     );
+
+    // Finish drawing here so any drawing error is caught below.
+    const buf = await image.arrayBuffer();
+    return new Response(buf, {
+      headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=60' },
+    });
   } catch (e) {
     return new Response('Card error: ' + (e && e.stack ? e.stack : String(e)), {
       status: 500,
