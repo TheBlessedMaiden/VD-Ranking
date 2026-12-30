@@ -44,6 +44,8 @@ async function avatarData(url, id) {
   return d;
 }
 
+const PANEL = 'rgba(0,0,0,0.38)';
+
 const h = (style, children) => ({
   type: 'div',
   props: { style: { display: 'flex', ...style }, children },
@@ -57,15 +59,15 @@ const row = (label, value, size = 30) =>
       flex: 1,
       justifyContent: 'space-between',
       alignItems: 'center',
-      background: 'rgba(255,255,255,0.20)',
+      background: PANEL,
       borderRadius: 10,
       padding: '0px 20px',
     },
-    [T(label, 28, '#e6efff'), T(value, size, '#ffffff', 700)]
+    [T(label, 28, '#f2b8bd'), T(value, size, '#ffffff', 700)]
   );
 
 const circle = () =>
-  h({ width: 26, height: 26, borderRadius: 13, border: '5px solid #ffffff' });
+  h({ width: 26, height: 26, borderRadius: 13, border: '5px solid #ff5a67' });
 
 export async function GET(req) {
   try {
@@ -87,7 +89,7 @@ export async function GET(req) {
         ? { type: 'img', props: { src: iconData[i], width: 80, height: 80, style: { objectFit: 'contain' } } }
         : h({ height: 80, alignItems: 'center', justifyContent: 'center' }, T(icons[i] || ' ', 62, '#ffffff'));
       return h(
-        { flexDirection: 'column', alignItems: 'center', flex: 1, opacity: i < lit ? 1 : 0.22 },
+        { flexDirection: 'column', alignItems: 'center', flex: 1, opacity: i < lit ? 1 : 0.28 },
         [visual, T(name, 20, '#ffffff', 700, { marginTop: 6 })]
       );
     });
@@ -98,8 +100,7 @@ export async function GET(req) {
         alignSelf: 'stretch',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(255,255,255,0.20)',
-        border: '4px solid rgba(255,255,255,0.35)',
+        background: PANEL,
         borderRadius: 16,
       },
       avatar
@@ -121,37 +122,38 @@ export async function GET(req) {
         {
           width: 1000,
           height: 720,
-          background: 'linear-gradient(135deg, #2c5aa0, #6ea4e6)',
-          border: '8px solid #1b3a6b',
-          borderRadius: 30,
-          padding: 20,
-          flexDirection: 'column',
-          gap: 14,
+          background: 'linear-gradient(135deg, #b3131f 0%, #5a0b14 45%, #0d0d10 100%)',
+          alignItems: 'center',
+          justifyContent: 'center',
           fontFamily: 'Inter',
         },
         [
-          h(
-            {
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 18,
-              background: 'rgba(255,255,255,0.20)',
-              borderRadius: 12,
-              padding: 10,
-            },
-            [circle(), T('RANK CARD', 36, '#ffffff', 700, { letterSpacing: 3 }), circle()]
-          ),
-          h({ flex: 1, gap: 14 }, [h({ flexDirection: 'column', flex: 1, gap: 10 }, rows), avatarBox]),
-          h(
-            {
-              background: 'rgba(255,255,255,0.20)',
-              borderRadius: 16,
-              padding: '14px 10px',
-              alignItems: 'center',
-              gap: 6,
-            },
-            badges
-          ),
+          h({ width: 976, height: 696, border: '6px solid #e63946', borderRadius: 30 }, [
+            h({ flex: 1, flexDirection: 'column', padding: 20, gap: 14 }, [
+              h(
+                {
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 18,
+                  background: PANEL,
+                  borderRadius: 12,
+                  padding: 10,
+                },
+                [circle(), T('RANK CARD', 36, '#ffffff', 700, { letterSpacing: 3 }), circle()]
+              ),
+              h({ flex: 1, gap: 14 }, [h({ flexDirection: 'column', flex: 1, gap: 10 }, rows), avatarBox]),
+              h(
+                {
+                  background: PANEL,
+                  borderRadius: 16,
+                  padding: '14px 10px',
+                  alignItems: 'center',
+                  gap: 6,
+                },
+                badges
+              ),
+            ]),
+          ]),
         ]
       ),
       {
@@ -164,7 +166,6 @@ export async function GET(req) {
       }
     );
 
-    // Finish drawing here so any drawing error is caught below.
     const buf = await image.arrayBuffer();
     return new Response(buf, {
       headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=60' },
