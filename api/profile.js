@@ -118,44 +118,47 @@ export async function GET(req) {
     ];
 
     const image = new ImageResponse(
-      h(
-        {
-          width: 1000,
-          height: 720,
-          background: 'linear-gradient(135deg, #b3131f 0%, #5a0b14 45%, #0d0d10 100%)',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontFamily: 'Inter',
-        },
-        [
-          h({ width: 976, height: 696, border: '6px solid #e63946', borderRadius: 30 }, [
-            h({ flex: 1, flexDirection: 'column', padding: 20, gap: 14 }, [
-              h(
-                {
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 18,
-                  background: PANEL,
-                  borderRadius: 12,
-                  padding: 10,
-                },
-                [circle(), T('RANK CARD', 36, '#ffffff', 700, { letterSpacing: 3 }), circle()]
-              ),
-              h({ flex: 1, gap: 14 }, [h({ flexDirection: 'column', flex: 1, gap: 10 }, rows), avatarBox]),
-              h(
-                {
-                  background: PANEL,
-                  borderRadius: 16,
-                  padding: '14px 10px',
-                  alignItems: 'center',
-                  gap: 6,
-                },
-                badges
-              ),
+      h({ width: 1000, height: 720 }, [
+        h(
+          {
+            width: 1000,
+            height: 720,
+            background: 'linear-gradient(135deg, #b3131f 0%, #5a0b14 45%, #0d0d10 100%)',
+            borderRadius: 44,
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontFamily: 'Inter',
+          },
+          [
+            h({ width: 976, height: 696, border: '6px solid #e63946', borderRadius: 32 }, [
+              h({ flex: 1, flexDirection: 'column', padding: 20, gap: 14 }, [
+                h(
+                  {
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 18,
+                    background: PANEL,
+                    borderRadius: 12,
+                    padding: 10,
+                  },
+                  [circle(), T('RANK CARD', 36, '#ffffff', 700, { letterSpacing: 3 }), circle()]
+                ),
+                h({ flex: 1, gap: 14 }, [h({ flexDirection: 'column', flex: 1, gap: 10 }, rows), avatarBox]),
+                h(
+                  {
+                    background: PANEL,
+                    borderRadius: 16,
+                    padding: '14px 10px',
+                    alignItems: 'center',
+                    gap: 6,
+                  },
+                  badges
+                ),
+              ]),
             ]),
-          ]),
-        ]
-      ),
+          ]
+        ),
+      ]),
       {
         width: 1000,
         height: 720,
